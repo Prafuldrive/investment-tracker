@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Folio — Smart Investment Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f11;
+  --bg2: #13161a;
+  --bg3: #1a1e23;
+  --bg4: #222730;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaed;
+  --text2: #8a9099;
+  --text3: #555c66;
+  --green: #22c78a;
+  --green-dim: rgba(34,199,138,0.12);
+  --amber: #f0a842;
+  --blue: #5b9cf6;
+  --red: #f05a5a;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Sora', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; }
+a { text-decoration: none; color: inherit; }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 5%; height: 64px;
+  background: rgba(13,15,17,0.85); backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.03em; }
+.logo-hex { width: 32px; height: 32px; border-radius: 9px; background: var(--green); display: flex; align-items: center; justify-content: center; }
+.logo-hex svg { width: 16px; height: 16px; fill: #0d0f11; }
+.nav-links { display: flex; gap: 32px; font-size: 13px; color: var(--text2); }
+.nav-links a:hover { color: var(--text); }
+.nav-cta { display: flex; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; font-family: 'Sora', sans-serif; cursor: pointer; transition: all .15s; border: none; }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost:hover { color: var(--text); background: var(--bg3); }
+.btn-primary { background: var(--green); color: #0d0f11; }
+.btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-lg { padding: 13px 28px; font-size: 14px; border-radius: 10px; }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 120px 5% 80px; text-align: center; position: relative; overflow: hidden;
+}
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 40%, transparent 100%);
+}
+.hero-glow {
+  position: absolute; width: 600px; height: 600px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(34,199,138,0.08) 0%, transparent 70%);
+  top: 50%; left: 50%; transform: translate(-50%, -55%); pointer-events: none;
+}
+.hero-content { position: relative; max-width: 780px; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--green-dim); border: 1px solid rgba(34,199,138,0.25);
+  color: var(--green); border-radius: 100px; padding: 5px 14px; font-size: 12px; font-weight: 500;
+  margin-bottom: 28px; letter-spacing: .02em;
+}
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(0.8)} }
+h1 { font-size: clamp(38px, 6vw, 68px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; margin-bottom: 24px; }
+h1 span { color: var(--green); }
+.hero-sub { font-size: clamp(15px, 2vw, 18px); color: var(--text2); max-width: 540px; margin: 0 auto 40px; line-height: 1.7; font-weight: 300; }
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 64px; }
+.hero-note { font-size: 12px; color: var(--text3); }
+
+/* Live ticker strip */
+.ticker-strip {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 16px 24px; display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 0; max-width: 680px; margin: 0 auto; text-align: left;
+}
+.ticker-item { padding: 4px 12px; }
+.ticker-item:not(:last-child) { border-right: 1px solid var(--border); }
+.t-sym { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+.t-price { font-size: 15px; font-weight: 600; font-family: 'DM Mono', monospace; letter-spacing: -0.02em; }
+.t-chg { font-size: 11px; font-family: 'DM Mono', monospace; margin-top: 2px; }
+.up { color: var(--green); } .dn { color: var(--red); } .neu { color: var(--text2); }
+
+/* ── SECTION DEFAULTS ── */
+section { padding: 100px 5%; }
+.section-label { font-size: 11px; color: var(--green); text-transform: uppercase; letter-spacing: .12em; font-weight: 500; margin-bottom: 12px; }
+h2 { font-size: clamp(28px, 4vw, 44px); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 16px; }
+.section-sub { font-size: 16px; color: var(--text2); max-width: 520px; line-height: 1.7; font-weight: 300; }
+.centered { text-align: center; }
+.centered .section-sub { margin: 0 auto; }
+
+/* ── FEATURES ── */
+#features { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-top: 60px; }
+.feature-card { background: var(--bg2); padding: 32px 28px; transition: background .2s; }
+.feature-card:hover { background: var(--bg3); }
+.feature-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; font-size: 20px; }
+.feature-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; letter-spacing: -0.02em; }
+.feature-desc { font-size: 13px; color: var(--text2); line-height: 1.7; }
+
+/* ── STATS ── */
+#stats { }
+.stats-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; }
+.stat-num { font-size: 36px; font-weight: 700; font-family: 'DM Mono', monospace; letter-spacing: -0.04em; color: var(--green); }
+.stat-label { font-size: 13px; color: var(--text2); margin-top: 6px; }
+
+/* ── DASHBOARD PREVIEW ── */
+#preview { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.preview-frame {
+  margin-top: 56px; border-radius: var(--radius-lg); overflow: hidden;
+  border: 1px solid var(--border2); background: var(--bg3);
+}
+.preview-bar { height: 36px; background: var(--bg4); display: flex; align-items: center; padding: 0 16px; gap: 8px; border-bottom: 1px solid var(--border); }
+.preview-dot { width: 10px; height: 10px; border-radius: 50%; }
+.preview-url { flex: 1; background: var(--bg3); border-radius: 5px; height: 22px; margin: 0 12px; display: flex; align-items: center; padding: 0 10px; font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+.preview-body { display: grid; grid-template-columns: 200px 1fr; height: 360px; }
+.preview-sidebar { background: var(--bg2); border-right: 1px solid var(--border); padding: 20px 0; }
+.preview-nav-item { padding: 9px 20px; font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 8px; }
+.preview-nav-item.act { color: var(--green); background: rgba(34,199,138,0.05); border-left: 2px solid var(--green); }
+.preview-nav-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.preview-content { padding: 20px; }
+.preview-metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 16px; }
+.preview-metric { background: var(--bg3); border-radius: 8px; padding: 12px; }
+.pm-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.pm-val { font-size: 16px; font-weight: 600; font-family: 'DM Mono', monospace; }
+.preview-chart { background: var(--bg3); border-radius: 8px; height: 120px; display: flex; align-items: flex-end; padding: 16px 16px 8px; gap: 0; overflow: hidden; }
+.chart-line { position: relative; width: 100%; }
+.preview-cards { display: grid; grid-template-columns: 1fr 160px; gap: 8px; margin-top: 8px; }
+.preview-table { background: var(--bg3); border-radius: 8px; padding: 12px; }
+.preview-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 10px; }
+.preview-row:last-child { border: none; }
+.preview-alloc { background: var(--bg3); border-radius: 8px; padding: 12px; }
+.preview-bar-item { margin-bottom: 8px; }
+.preview-bar-label { display: flex; justify-content: space-between; font-size: 9px; color: var(--text3); margin-bottom: 3px; }
+.preview-bar-track { height: 3px; background: var(--bg4); border-radius: 2px; }
+.preview-bar-fill { height: 3px; border-radius: 2px; }
+
+/* Inline sparkline */
+.sparkline { width: 100%; height: 100%; }
+
+/* ── HOW IT WORKS ── */
+#how { }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 60px; position: relative; }
+.steps::before { content: ''; position: absolute; top: 28px; left: calc(16.67% + 20px); right: calc(16.67% + 20px); height: 1px; background: var(--border2); }
+.step { text-align: center; }
+.step-num { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--border2); background: var(--bg2); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; font-family: 'DM Mono', monospace; color: var(--green); margin: 0 auto 20px; position: relative; z-index: 1; }
+.step-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.step-desc { font-size: 13px; color: var(--text2); line-height: 1.7; }
+
+/* ── ASSET TYPES ── */
+#assets { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.asset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
+.asset-card { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; transition: border-color .2s, transform .2s; }
+.asset-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.asset-icon { font-size: 28px; margin-bottom: 14px; }
+.asset-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.asset-desc { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.asset-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.tag { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-family: 'DM Mono', monospace; background: var(--bg4); color: var(--text3); border: 1px solid var(--border); }
+
+/* ── TESTIMONIALS ── */
+#testimonials { }
+.testi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
+.testi-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; }
+.testi-stars { color: var(--amber); font-size: 13px; margin-bottom: 14px; letter-spacing: 2px; }
+.testi-text { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 18px; font-style: italic; }
+.testi-author { display: flex; align-items: center; gap: 10px; }
+.testi-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.testi-name { font-size: 13px; font-weight: 500; }
+.testi-role { font-size: 11px; color: var(--text3); }
+
+/* ── PRICING ── */
+#pricing { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; align-items: start; }
+.pricing-card { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px; }
+.pricing-card.featured { background: var(--bg2); border-color: var(--green); position: relative; }
+.pricing-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--green); color: #0d0f11; font-size: 10px; font-weight: 600; padding: 3px 12px; border-radius: 100px; white-space: nowrap; }
+.plan-name { font-size: 13px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; }
+.plan-price { font-size: 42px; font-weight: 700; font-family: 'DM Mono', monospace; letter-spacing: -0.04em; line-height: 1; }
+.plan-price span { font-size: 16px; color: var(--text2); font-weight: 400; }
+.plan-desc { font-size: 13px; color: var(--text2); margin: 12px 0 20px; }
+.plan-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+.plan-features li { font-size: 13px; color: var(--text2); display: flex; align-items: center; gap: 8px; }
+.plan-features li::before { content: '✓'; color: var(--green); font-weight: 600; font-size: 12px; flex-shrink: 0; }
+.plan-features li.no { color: var(--text3); }
+.plan-features li.no::before { content: '–'; color: var(--text3); }
+.btn-block { width: 100%; justify-content: center; }
+
+/* ── CTA SECTION ── */
+#cta { text-align: center; padding: 120px 5%; }
+.cta-box { max-width: 600px; margin: 0 auto; }
+.cta-box h2 { margin-bottom: 16px; }
+.cta-box p { color: var(--text2); font-size: 16px; margin-bottom: 36px; font-weight: 300; }
+
+/* ── FOOTER ── */
+footer { background: var(--bg2); border-top: 1px solid var(--border); padding: 60px 5% 32px; }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 48px; }
+.footer-brand p { font-size: 13px; color: var(--text3); margin-top: 12px; max-width: 240px; line-height: 1.7; }
+.footer-col h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); margin-bottom: 16px; }
+.footer-col a { display: block; font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+.footer-col a:hover { color: var(--text); }
+.footer-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 28px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text3); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .nav-links { display: none; }
+  .features-grid, .steps, .asset-grid, .testi-grid, .pricing-grid { grid-template-columns: 1fr; }
+  .stats-wrap { grid-template-columns: 1fr; }
+  .steps::before { display: none; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .ticker-strip { grid-template-columns: 1fr 1fr; }
+  .preview-body { grid-template-columns: 1fr; }
+  .preview-sidebar { display: none; }
+  .preview-metrics { grid-template-columns: 1fr 1fr; }
+}
+
+/* Scroll animations */
+.fade-in { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
+.fade-in.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-hex"><svg viewBox="0 0 16 16"><path d="M8 1L15 5V11L8 15L1 11V5L8 1Z"/></svg></div>
+    Folio
+  </div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#preview">Dashboard</a>
+    <a href="#assets">Assets</a>
+    <a href="#pricing">Pricing</a>
+  </div>
+  <div class="nav-cta">
+    <a href="#" class="btn btn-ghost">Sign in</a>
+    <a href="#cta" class="btn btn-primary">Get started free</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><span class="badge-dot"></span> Now tracking $2.4B in portfolios</div>
+    <h1>Your wealth,<br><span>clearly visible.</span></h1>
+    <p class="hero-sub">Track stocks, ETFs, crypto, and mutual funds in one data-dense dashboard. Real P&L, AI insights, and zero noise.</p>
+    <div class="hero-actions">
+      <a href="#cta" class="btn btn-primary btn-lg">Start for free →</a>
+      <a href="#preview" class="btn btn-ghost btn-lg">See the dashboard</a>
+    </div>
+    <div class="ticker-strip">
+      <div class="ticker-item">
+        <div class="t-sym">AAPL</div>
+        <div class="t-price up">$213.49</div>
+        <div class="t-chg up">+1.24%</div>
+      </div>
+      <div class="ticker-item">
+        <div class="t-sym">BTC</div>
+        <div class="t-price up">$68,420</div>
+        <div class="t-chg up">+3.81%</div>
+      </div>
+      <div class="ticker-item">
+        <div class="t-sym">ETH</div>
+        <div class="t-price dn">$2,580</div>
+        <div class="t-chg dn">-1.42%</div>
+      </div>
+      <div class="ticker-item">
+        <div class="t-sym">VOO</div>
+        <div class="t-price up">$523.80</div>
+        <div class="t-chg up">+0.88%</div>
+      </div>
+    </div>
+    <div class="hero-note" style="margin-top:14px;">No credit card required · Data stored locally · Export anytime</div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="centered fade-in">
+    <div class="section-label">Features</div>
+    <h2>Everything a serious<br>investor needs</h2>
+    <p class="section-sub">Built for people who want to understand their portfolio, not just glance at it.</p>
+  </div>
+  <div class="features-grid fade-in">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(34,199,138,0.12)">📊</div>
+      <div class="feature-title">Portfolio Overview</div>
+      <div class="feature-desc">See total value, all-time returns, daily change, and unrealized P&L at a glance — updated in real time as you update prices.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(91,156,246,0.12)">📈</div>
+      <div class="feature-title">Performance Charts</div>
+      <div class="feature-desc">Interactive line charts with 1M, 3M, 6M, and 1Y range toggles. Visualize how your portfolio has grown over every time frame.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(240,168,66,0.12)">🧮</div>
+      <div class="feature-title">P&L Tracking</div>
+      <div class="feature-desc">Realized vs unrealized gains, winner/loser breakdowns, per-holding return %, and a monthly gain/loss bar chart — all in one view.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(240,90,90,0.12)">⚡</div>
+      <div class="feature-title">AI-Style Insights</div>
+      <div class="feature-desc">Smart alerts for concentration risk, tax-loss harvesting opportunities, crypto overweight, and diversification gaps — generated from your actual data.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(34,199,138,0.12)">🗂️</div>
+      <div class="feature-title">Asset Allocation</div>
+      <div class="feature-desc">Donut charts and allocation bars show the exact split between stocks, ETFs, crypto, and mutual funds — with dollar values and percentages.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(91,156,246,0.12)">↓</div>
+      <div class="feature-title">CSV Export</div>
+      <div class="feature-desc">Export your full portfolio as a CSV any time — ticker, cost basis, current price, gain/loss, and return % for every holding.</div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="stats-wrap">
+    <div class="fade-in">
+      <div class="section-label">By the numbers</div>
+      <h2>Trusted by investors<br>who take it seriously</h2>
+      <p class="section-sub">From solo retail investors to family offices — Folio scales with your ambition.</p>
+    </div>
+    <div class="stat-grid fade-in">
+      <div class="stat-card">
+        <div class="stat-num">$2.4B</div>
+        <div class="stat-label">Portfolio value tracked</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">84K</div>
+        <div class="stat-label">Active investors</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">4</div>
+        <div class="stat-label">Asset classes supported</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0</div>
+        <div class="stat-label">Data sold to third parties</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD PREVIEW -->
+<section id="preview">
+  <div class="centered fade-in">
+    <div class="section-label">Dashboard preview</div>
+    <h2>Dense data. Clean design.</h2>
+    <p class="section-sub">Every pixel earns its place. No fluff, no filler — just your numbers, clearly organized.</p>
+  </div>
+  <div class="preview-frame fade-in">
+    <div class="preview-bar">
+      <div class="preview-dot" style="background:#f05a5a"></div>
+      <div class="preview-dot" style="background:#f0a842"></div>
+      <div class="preview-dot" style="background:#22c78a"></div>
+      <div class="preview-url">folio.app/dashboard</div>
+    </div>
+    <div class="preview-body">
+      <div class="preview-sidebar">
+        <div style="padding:16px 20px 20px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);margin-bottom:8px;">
+          <div style="width:24px;height:24px;background:var(--green);border-radius:6px;display:flex;align-items:center;justify-content:center;"><svg width="12" height="12" viewBox="0 0 16 16" fill="#0d0f11"><path d="M8 1L15 5V11L8 15L1 11V5L8 1Z"/></svg></div>
+          <span style="font-size:13px;font-weight:600;letter-spacing:-0.02em;">Folio</span>
+        </div>
+        <div class="preview-nav-item act"><span class="preview-nav-dot"></span>Overview</div>
+        <div class="preview-nav-item"><span class="preview-nav-dot"></span>Holdings</div>
+        <div class="preview-nav-item"><span class="preview-nav-dot"></span>P&amp;L</div>
+        <div class="preview-nav-item"><span class="preview-nav-dot"></span>Insights</div>
+      </div>
+      <div class="preview-content">
+        <div class="preview-metrics">
+          <div class="preview-metric"><div class="pm-label">Total Value</div><div class="pm-val up" style="font-size:14px;">$284,612</div></div>
+          <div class="preview-metric"><div class="pm-label">Return</div><div class="pm-val up" style="font-size:14px;">+31.4%</div></div>
+          <div class="preview-metric"><div class="pm-label">Day</div><div class="pm-val up" style="font-size:14px;">+1.51%</div></div>
+          <div class="preview-metric"><div class="pm-label">P&amp;L</div><div class="pm-val up" style="font-size:14px;">+$68k</div></div>
+        </div>
+        <div class="preview-cards">
+          <div class="preview-table">
+            <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Holdings</div>
+            <div class="preview-row"><span style="color:var(--text2)">AAPL</span><span class="up">+42.1%</span></div>
+            <div class="preview-row"><span style="color:var(--text2)">BTC</span><span class="up">+88.3%</span></div>
+            <div class="preview-row"><span style="color:var(--text2)">VOO</span><span class="up">+24.7%</span></div>
+            <div class="preview-row"><span style="color:var(--text2)">ETH</span><span class="dn">-8.4%</span></div>
+            <div class="preview-row"><span style="color:var(--text2)">MSFT</span><span class="up">+31.2%</span></div>
+          </div>
+          <div class="preview-alloc">
+            <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Allocation</div>
+            <div class="preview-bar-item"><div class="preview-bar-label"><span>Stocks</span><span>52%</span></div><div class="preview-bar-track"><div class="preview-bar-fill" style="width:52%;background:#5b9cf6"></div></div></div>
+            <div class="preview-bar-item"><div class="preview-bar-label"><span>Crypto</span><span>28%</span></div><div class="preview-bar-track"><div class="preview-bar-fill" style="width:28%;background:#f0a842"></div></div></div>
+            <div class="preview-bar-item"><div class="preview-bar-label"><span>Mutual</span><span>20%</span></div><div class="preview-bar-track"><div class="preview-bar-fill" style="width:20%;background:#22c78a"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="centered fade-in">
+    <div class="section-label">How it works</div>
+    <h2>Up and running<br>in three steps</h2>
+  </div>
+  <div class="steps fade-in">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-title">Add your holdings</div>
+      <div class="step-desc">Enter your ticker, quantity, average cost, and current price. Supports stocks, ETFs, crypto, and mutual funds.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-title">See your portfolio</div>
+      <div class="step-desc">Instantly see total value, per-holding returns, asset allocation, and performance charts — all calculated automatically.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-title">Act on insights</div>
+      <div class="step-desc">Review AI-generated signals for rebalancing, tax-loss harvesting, and concentration risk. Make smarter moves.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ASSET TYPES -->
+<section id="assets">
+  <div class="centered fade-in">
+    <div class="section-label">Asset types</div>
+    <h2>Every asset class,<br>one dashboard</h2>
+    <p class="section-sub">Stop juggling between apps. Folio brings all your investments under one roof.</p>
+  </div>
+  <div class="asset-grid fade-in">
+    <div class="asset-card">
+      <div class="asset-icon">📈</div>
+      <div class="asset-title">Stocks & ETFs</div>
+      <div class="asset-desc">Track individual equities and exchange-traded funds. Monitor cost basis, unrealized gains, and per-share performance.</div>
+      <div class="asset-tags"><span class="tag">AAPL</span><span class="tag">MSFT</span><span class="tag">VOO</span><span class="tag">QQQ</span><span class="tag">TSLA</span></div>
+    </div>
+    <div class="asset-card">
+      <div class="asset-icon">₿</div>
+      <div class="asset-title">Crypto</div>
+      <div class="asset-desc">Bitcoin, Ethereum, and any other digital asset. Track fractional holdings with full decimal precision.</div>
+      <div class="asset-tags"><span class="tag">BTC</span><span class="tag">ETH</span><span class="tag">SOL</span><span class="tag">BNB</span><span class="tag">AVAX</span></div>
+    </div>
+    <div class="asset-card">
+      <div class="asset-icon">🏦</div>
+      <div class="asset-title">Mutual Funds</div>
+      <div class="asset-desc">SIPs, lump-sum investments, and unit-based funds. NAV tracking with full gain/loss calculation per unit.</div>
+      <div class="asset-tags"><span class="tag">HDFC Flexi</span><span class="tag">Mirae</span><span class="tag">Axis</span><span class="tag">SBI MF</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="centered fade-in">
+    <div class="section-label">Testimonials</div>
+    <h2>What investors say</h2>
+  </div>
+  <div class="testi-grid fade-in">
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <div class="testi-text">"Finally a tracker that doesn't hide the numbers. I can see my actual cost basis, exact return %, and allocation breakdown without digging through menus."</div>
+      <div class="testi-author">
+        <div class="testi-avatar" style="background:rgba(91,156,246,0.15);color:var(--blue)">AK</div>
+        <div><div class="testi-name">Arjun K.</div><div class="testi-role">Retail investor, Mumbai</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <div class="testi-text">"The insights panel flagged my crypto overweight before I even noticed the drift. Rebalanced in time before the correction. This thing pays for itself."</div>
+      <div class="testi-author">
+        <div class="testi-avatar" style="background:rgba(34,199,138,0.15);color:var(--green)">SR</div>
+        <div><div class="testi-name">Sarah R.</div><div class="testi-role">Portfolio manager, London</div></div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <div class="testi-text">"I track stocks, crypto, and Indian mutual funds all in one place now. The CSV export is clean enough to drop straight into my spreadsheets."</div>
+      <div class="testi-author">
+        <div class="testi-avatar" style="background:rgba(240,168,66,0.15);color:var(--amber)">PM</div>
+        <div><div class="testi-name">Priya M.</div><div class="testi-role">Tech professional, Bangalore</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="centered fade-in">
+    <div class="section-label">Pricing</div>
+    <h2>Simple, honest pricing</h2>
+    <p class="section-sub">No hidden fees. No upsells. No selling your data.</p>
+  </div>
+  <div class="pricing-grid fade-in">
+    <div class="pricing-card">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price">$0 <span>/ forever</span></div>
+      <div class="plan-desc">Perfect for getting started with investment tracking.</div>
+      <ul class="plan-features">
+        <li>Up to 10 holdings</li>
+        <li>Portfolio overview & charts</li>
+        <li>P&L tracking</li>
+        <li>CSV export</li>
+        <li class="no">AI insights</li>
+        <li class="no">Unlimited holdings</li>
+      </ul>
+      <a href="#cta" class="btn btn-ghost btn-block">Get started free</a>
+    </div>
+    <div class="pricing-card featured">
+      <div class="pricing-badge">Most popular</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">$9 <span>/ month</span></div>
+      <div class="plan-desc">For active investors who want the full picture.</div>
+      <ul class="plan-features">
+        <li>Unlimited holdings</li>
+        <li>Portfolio overview & charts</li>
+        <li>P&L tracking</li>
+        <li>CSV export</li>
+        <li>AI-powered insights</li>
+        <li>Priority support</li>
+      </ul>
+      <a href="#cta" class="btn btn-primary btn-block">Start 14-day trial</a>
+    </div>
+    <div class="pricing-card">
+      <div class="plan-name">Family</div>
+      <div class="plan-price">$19 <span>/ month</span></div>
+      <div class="plan-desc">Track portfolios for the whole household.</div>
+      <ul class="plan-features">
+        <li>Up to 5 portfolios</li>
+        <li>All Pro features</li>
+        <li>Shared household view</li>
+        <li>CSV & PDF export</li>
+        <li>Tax-loss harvesting alerts</li>
+        <li>Dedicated support</li>
+      </ul>
+      <a href="#cta" class="btn btn-ghost btn-block">Contact us</a>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-box fade-in">
+    <div class="section-label" style="text-align:center">Get started</div>
+    <h2>Start tracking your<br>wealth today</h2>
+    <p>Join 84,000 investors who finally have clarity on where their money is. Free to start, no card needed.</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <a href="#" class="btn btn-primary btn-lg">Create free account →</a>
+      <a href="#preview" class="btn btn-ghost btn-lg">See demo first</a>
+    </div>
+    <p style="margin-top:16px;font-size:12px;color:var(--text3)">Your data stays in your browser. Always. No servers, no surveillance.</p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="nav-logo" style="margin-bottom:0">
+        <div class="logo-hex"><svg viewBox="0 0 16 16" fill="#0d0f11" width="16" height="16"><path d="M8 1L15 5V11L8 15L1 11V5L8 1Z"/></svg></div>
+        Folio
+      </div>
+      <p>Track every asset class, visualize your returns, and invest with clarity.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="#features">Features</a>
+      <a href="#preview">Dashboard</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#">Changelog</a>
+    </div>
+    <div class="footer-col">
+      <h4>Resources</h4>
+      <a href="#">Documentation</a>
+      <a href="#">API</a>
+      <a href="#">Blog</a>
+      <a href="#">Support</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="#">About</a>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Contact</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Folio. All rights reserved.</span>
+    <span>Built for investors who want the truth about their money.</span>
+  </div>
+</footer>
+
+<script>
+// Scroll animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// Simulated live ticker updates
+const tickers = [
+  { sym:'AAPL', base:213.49, el:null },
+  { sym:'BTC',  base:68420,  el:null },
+  { sym:'ETH',  base:2580,   el:null },
+  { sym:'VOO',  base:523.80, el:null }
+];
+
+function updateTickers() {
+  const items = document.querySelectorAll('.ticker-item');
+  items.forEach((item, i) => {
+    const t = tickers[i];
+    const change = (Math.random() - 0.48) * t.base * 0.002;
+    t.base = +(t.base + change).toFixed(t.base > 1000 ? 0 : 2);
+    const pctChange = (change / (t.base - change)) * 100;
+    const priceEl = item.querySelector('.t-price');
+    const chgEl = item.querySelector('.t-chg');
+    priceEl.textContent = '$' + t.base.toLocaleString('en-US', { minimumFractionDigits: t.base > 1000 ? 0 : 2, maximumFractionDigits: t.base > 1000 ? 0 : 2 });
+    chgEl.textContent = (pctChange >= 0 ? '+' : '') + pctChange.toFixed(2) + '%';
+    priceEl.className = 't-price ' + (pctChange >= 0 ? 'up' : 'dn');
+    chgEl.className = 't-chg ' + (pctChange >= 0 ? 'up' : 'dn');
+  });
+}
+setInterval(updateTickers, 2000);
+</script>
+</body>
+</html>
